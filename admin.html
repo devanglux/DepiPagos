@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Panel Administrativo — Pagos</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:#020c18; --surface:#071222; --border:#0f2236;
+      --accent:#10b981; --accent2:#34d399;
+      --text:#e2e8f0; --muted:#64748b;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    body{background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--text);min-height:100vh;}
+
+    /* LOGIN */
+    #loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+      background-image:radial-gradient(ellipse 80% 50% at 50% 0%,rgba(16,185,129,0.07) 0%,transparent 70%);}
+    .login-card{background:var(--surface);border:1px solid var(--border);border-radius:24px;
+      padding:48px 40px;max-width:400px;width:100%;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,0.6);}
+    .login-icon{font-size:42px;margin-bottom:20px;}
+    .login-title{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:700;color:#f8fafc;margin-bottom:8px;}
+    .login-sub{color:var(--muted);font-size:14px;margin-bottom:32px;}
+    .login-input{width:100%;background:#040e1e;border:1px solid var(--border);color:var(--text);
+      border-radius:12px;padding:14px 16px;font-family:'DM Sans',sans-serif;font-size:15px;
+      outline:none;transition:border-color 0.2s,box-shadow 0.2s;margin-bottom:16px;
+      -webkit-appearance:none;text-align:center;letter-spacing:0.1em;}
+    .login-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(16,185,129,0.1);}
+    .login-btn{width:100%;padding:14px;background:var(--accent);color:#020c18;font-weight:700;
+      font-size:15px;font-family:'DM Sans',sans-serif;border:none;border-radius:12px;cursor:pointer;transition:all 0.2s;}
+    .login-btn:hover{background:var(--accent2);transform:translateY(-1px);}
+    .login-error{color:#f87171;font-size:13px;margin-top:12px;display:none;}
+
+    /* TOPBAR */
+    #adminPanel{display:none;}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);
+      padding:16px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+    .topbar-left{display:flex;align-items:center;gap:14px;}
+    .topbar-logo{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:#f8fafc;}
+    .topbar-logo span{color:var(--accent);}
+    .badge-live{display:flex;align-items:center;gap:6px;background:rgba(16,185,129,0.08);
+      border:1px solid rgba(16,185,129,0.2);border-radius:100px;padding:4px 12px;
+      font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent);}
+    .badge-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);
+      box-shadow:0 0 6px var(--accent);animation:pulse 2s infinite;}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+    .logout-btn{background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--muted);
+      padding:6px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-family:'DM Sans',sans-serif;transition:all 0.2s;}
+    .logout-btn:hover{background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:#f87171;}
+
+    /* MAIN */
+    .main{padding:28px;max-width:1500px;margin:0 auto;}
+
+    /* STATS */
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:28px;}
+    .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;}
+    .stat-label{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+    .stat-value{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:700;color:#f8fafc;line-height:1;}
+    .stat-value.green{color:var(--accent);}
+    .stat-value.yellow{color:#fbbf24;}
+    .stat-value.red{color:#f87171;}
+
+    /* TOOLBAR */
+    .toolbar{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap;}
+    .search-wrap{position:relative;flex:1;min-width:200px;}
+    .search-wrap input{width:100%;background:#040e1e;border:1px solid var(--border);color:var(--text);
+      border-radius:10px;padding:10px 16px 10px 38px;font-family:'DM Sans',sans-serif;font-size:14px;
+      outline:none;transition:border-color 0.2s;}
+    .search-wrap input:focus{border-color:var(--accent);}
+    .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px;}
+    .filter-select{background:#040e1e;border:1px solid var(--border);color:var(--text);
+      border-radius:10px;padding:10px 14px;font-family:'DM Sans',sans-serif;font-size:14px;
+      outline:none;-webkit-appearance:none;cursor:pointer;}
+    .refresh-btn{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);
+      color:var(--accent);border-radius:10px;padding:10px 16px;cursor:pointer;
+      font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;transition:all 0.2s;white-space:nowrap;}
+    .refresh-btn:hover{background:rgba(16,185,129,0.18);}
+
+    /* TABLE */
+    .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;}
+    .table-scroll{overflow-x:auto;}
+    table{width:100%;border-collapse:collapse;font-size:14px;}
+    thead th{background:#040e1e;padding:13px 16px;text-align:left;font-size:11px;
+      font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);
+      white-space:nowrap;border-bottom:1px solid var(--border);}
+    tbody tr{border-bottom:1px solid var(--border);transition:background 0.15s;}
+    tbody tr:last-child{border-bottom:none;}
+    tbody tr:hover{background:rgba(16,185,129,0.03);}
+    td{padding:12px 16px;vertical-align:middle;white-space:nowrap;}
+    td.wrap{white-space:normal;max-width:180px;}
+
+    /* THUMBNAIL */
+    .thumb-wrap{position:relative;width:56px;height:56px;flex-shrink:0;}
+    .thumb{width:56px;height:56px;border-radius:10px;object-fit:cover;
+      border:1px solid var(--border);cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;display:block;}
+    .thumb:hover{transform:scale(1.08);box-shadow:0 4px 16px rgba(0,0,0,0.5);}
+    .thumb-pdf{width:56px;height:56px;border-radius:10px;background:#040e1e;
+      border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;
+      justify-content:center;cursor:pointer;text-decoration:none;transition:border-color 0.2s;}
+    .thumb-pdf:hover{border-color:var(--accent);}
+    .thumb-pdf span{font-size:22px;}
+    .thumb-pdf small{font-size:9px;color:var(--muted);font-weight:600;letter-spacing:0.05em;margin-top:2px;}
+    .no-file{width:56px;height:56px;border-radius:10px;background:#040e1e;
+      border:1px dashed var(--border);display:flex;align-items:center;justify-content:center;
+      color:var(--muted);font-size:20px;}
+
+    /* LIGHTBOX */
+    .lightbox{position:fixed;inset:0;background:rgba(0,0,0,0.9);display:none;
+      align-items:center;justify-content:center;z-index:9999;padding:24px;cursor:zoom-out;}
+    .lightbox.open{display:flex;}
+    .lightbox img{max-width:90vw;max-height:88vh;border-radius:12px;
+      box-shadow:0 20px 60px rgba(0,0,0,0.8);object-fit:contain;}
+    .lightbox-close{position:fixed;top:20px;right:24px;background:rgba(255,255,255,0.1);
+      border:none;color:#fff;font-size:22px;cursor:pointer;border-radius:8px;
+      padding:6px 12px;font-family:'DM Sans',sans-serif;}
+
+    /* STATUS */
+    .status-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
+      border-radius:100px;font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;}
+    .status-Pendiente{background:#fef9c3;color:#854d0e;}
+    .status-Aprobado {background:#dcfce7;color:#166534;}
+    .status-Rechazado{background:#fee2e2;color:#991b1b;}
+
+    .action-btn{background:none;border:1px solid var(--border);color:var(--muted);
+      border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12px;
+      font-family:'DM Sans',sans-serif;transition:all 0.2s;margin-right:4px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:4px;}
+    .action-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+    .empty-state{text-align:center;padding:60px 24px;color:var(--muted);}
+    .empty-state .icon{font-size:40px;margin-bottom:12px;}
+    .loading-state{text-align:center;padding:60px 24px;color:var(--muted);}
+    .spinner{width:28px;height:28px;border:2px solid var(--border);border-top-color:var(--accent);
+      border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @media(max-width:600px){.topbar{padding:14px 16px;}.main{padding:16px;}}
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-icon">🔐</div>
+    <div class="login-title">Panel <span style="color:var(--accent)">Admin</span></div>
+    <p class="login-sub">Ingresa tu contraseña para continuar</p>
+    <input type="password" id="passwordInput" class="login-input" placeholder="••••••••"
+      onkeydown="if(event.key==='Enter') checkPassword()"/>
+    <button class="login-btn" onclick="checkPassword()">Entrar →</button>
+    <div class="login-error" id="loginError">⚠️ Contraseña incorrecta</div>
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightboxImg" src="" alt="Comprobante"/>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">Pagos <span>Admin</span></div>
+      <div class="badge-live"><div class="badge-dot"></div>En vivo</div>
+    </div>
+    <div class="topbar-right">
+      <span id="lastUpdate" style="font-size:12px;color:var(--muted)"></span>
+      <button class="logout-btn" onclick="logout()">Cerrar sesión</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Total registros</div>
+        <div class="stat-value" id="statTotal">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pendientes</div>
+        <div class="stat-value yellow" id="statPendiente">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Aprobados</div>
+        <div class="stat-value green" id="statAprobado">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Rechazados</div>
+        <div class="stat-value red" id="statRechazado">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Monto aprobado</div>
+        <div class="stat-value green" id="statMonto">—</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Buscar por nombre, referencia, concepto..." oninput="renderTable()"/>
+      </div>
+      <select class="filter-select" id="filterStatus" onchange="renderTable()">
+        <option value="">Todos los estatus</option>
+        <option value="Pendiente">Pendiente</option>
+        <option value="Aprobado">Aprobado</option>
+        <option value="Rechazado">Rechazado</option>
+      </select>
+      <button class="refresh-btn" onclick="loadData()">↻ Actualizar</button>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Comprobante</th>
+              <th>Fecha Registro</th>
+              <th>Cliente</th>
+              <th>Contacto</th>
+              <th>Monto</th>
+              <th>Fecha Pago</th>
+              <th>Banco</th>
+              <th>Método</th>
+              <th>Referencia</th>
+              <th>Concepto</th>
+              <th>Estatus</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="loading-state" id="loadingState">
+        <div class="spinner"></div>
+        <div>Cargando registros...</div>
+      </div>
+      <div class="empty-state" id="emptyState" style="display:none">
+        <div class="icon">📭</div>
+        <div>No se encontraron registros</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ⚠️ CONFIGURA ESTOS 2 VALORES:
+  const ADMIN_PASSWORD = "anglux123";
+  const SCRIPT_URL     = "https://script.google.com/macros/s/AKfycbwnVM3h0h6hGpLqGiHSX1aTAC65-dgChPvN-kxpC5_38j2cWr9vNVpM67sdlXTc5MJm/exec";
+
+  // ── FORMATO DE FECHA ──
+  const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+
+  function formatFecha(raw) {
+    if (!raw) return "—";
+    // Intenta parsear cualquier formato
+    const d = new Date(raw);
+    if (isNaN(d.getTime())) return raw; // si no se puede parsear, devuelve tal cual
+    const dia  = String(d.getDate()).padStart(2,"0");
+    const mes  = MESES[d.getMonth()];
+    const anio = d.getFullYear();
+    return `${dia}-${mes}-${anio}`;
+  }
+
+  function formatFechaPago(raw) {
+    if (!raw) return "—";
+    // Las fechas del input date vienen como "YYYY-MM-DD"
+    const parts = raw.split("-");
+    if (parts.length === 3) {
+      const [anio, mes, dia] = parts;
+      return `${dia}-${MESES[parseInt(mes,10)-1]}-${anio}`;
+    }
+    return formatFecha(raw);
+  }
+
+  // ── LIGHTBOX ──
+  function openLightbox(url) {
+    document.getElementById('lightboxImg').src = url;
+    document.getElementById('lightbox').classList.add('open');
+  }
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+    document.getElementById('lightboxImg').src = '';
+  }
+  document.addEventListener('keydown', e => { if(e.key==='Escape') closeLightbox(); });
+
+  // ── AUTH ──
+  function checkPassword() {
+    const input = document.getElementById('passwordInput').value;
+    if (input === ADMIN_PASSWORD) {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('adminPanel').style.display = 'block';
+      loadData();
+    } else {
+      document.getElementById('loginError').style.display = 'block';
+      document.getElementById('passwordInput').value = '';
+    }
+  }
+  function logout() {
+    document.getElementById('adminPanel').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('passwordInput').value = '';
+  }
+
+  // ── DATA ──
+  let allRows = [];
+
+  function loadData() {
+    document.getElementById('loadingState').style.display = 'block';
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('tableBody').innerHTML = '';
+
+    const callbackName = 'gsCallback_' + Date.now();
+    const script = document.createElement('script');
+    const timeout = setTimeout(() => {
+      cleanup();
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('tableBody').innerHTML =
+        '<tr><td colspan="13" style="text-align:center;padding:40px;color:#f87171">⚠️ Tiempo de espera agotado.</td></tr>';
+    }, 15000);
+
+    window[callbackName] = function(json) {
+      cleanup();
+      try {
+        if (json.status !== 'success') throw new Error(json.message);
+        allRows = json.data;
+        renderTable();
+        updateStats();
+        document.getElementById('lastUpdate').textContent =
+          'Actualizado: ' + new Date().toLocaleTimeString('es-MX');
+      } catch(e) {
+        document.getElementById('tableBody').innerHTML =
+          '<tr><td colspan="13" style="text-align:center;padding:40px;color:#f87171">⚠️ Error: ' + e.message + '</td></tr>';
+      } finally {
+        document.getElementById('loadingState').style.display = 'none';
+      }
+    };
+
+    function cleanup() {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+
+    script.onerror = function() {
+      cleanup();
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('tableBody').innerHTML =
+        '<tr><td colspan="13" style="text-align:center;padding:40px;color:#f87171">⚠️ Error al cargar.</td></tr>';
+    };
+
+    script.src = SCRIPT_URL + '?callback=' + callbackName;
+    document.head.appendChild(script);
+  }
+
+  // ── THUMBNAIL ──
+  function renderThumb(fileUrl) {
+    if (!fileUrl) return `<div class="no-file">🧾</div>`;
+    const isPdf = fileUrl.toLowerCase().includes('.pdf') || fileUrl.includes('application/pdf');
+    if (isPdf) {
+      return `<a href="${fileUrl}" target="_blank" class="thumb-pdf" title="Ver PDF">
+        <span>📄</span><small>PDF</small>
+      </a>`;
+    }
+    // Para Google Drive: convertir URL de vista a URL de thumbnail directo
+    const driveMatch = fileUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (driveMatch) {
+      const fileId = driveMatch[1];
+      const thumbUrl = `https://drive.google.com/thumbnail?id=${fileId}&sz=w120`;
+      return `<img class="thumb" src="${thumbUrl}" alt="Comprobante"
+        onclick="openLightbox('https://drive.google.com/thumbnail?id=${fileId}&sz=w800')"
+        onerror="this.outerHTML='<a href=\\'${fileUrl}\\' target=\\'_blank\\' class=\\'thumb-pdf\\'><span>🖼</span><small>VER</small></a>'"
+        title="Clic para ampliar"/>`;
+    }
+    return `<a href="${fileUrl}" target="_blank" class="thumb-pdf"><span>🖼</span><small>VER</small></a>`;
+  }
+
+  // ── RENDER TABLE ──
+  function renderTable() {
+    const q      = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('filterStatus').value;
+    const tbody  = document.getElementById('tableBody');
+
+    const filtered = allRows.filter(r => {
+      const matchQ = !q || [r.nombre,r.ref,r.concepto,r.banco,r.correo].some(v => v.toLowerCase().includes(q));
+      const matchS = !status || r.estatus === status;
+      return matchQ && matchS;
+    });
+
+    if (!filtered.length) {
+      tbody.innerHTML = '';
+      document.getElementById('emptyState').style.display = 'block';
+      return;
+    }
+    document.getElementById('emptyState').style.display = 'none';
+
+    tbody.innerHTML = filtered.map(r => `
+      <tr>
+        <td style="color:var(--muted);font-size:12px">${allRows.indexOf(r) + 1}</td>
+        <td>${renderThumb(r.fileUrl)}</td>
+        <td style="font-size:12px;color:var(--muted)">${formatFecha(r.fecha)}</td>
+        <td>
+          <div style="font-weight:600;color:#f8fafc">${r.nombre}</div>
+        </td>
+        <td>
+          <div style="font-size:12px">${r.telefono}</div>
+          <div style="font-size:11px;color:var(--muted)">${r.correo}</div>
+        </td>
+        <td style="font-weight:700;color:var(--accent)">$${Number(r.monto||0).toLocaleString('es-MX')}</td>
+        <td style="font-size:13px">${formatFechaPago(r.fechaPago)}</td>
+        <td>${r.banco}</td>
+        <td style="font-size:12px">${r.metodo}</td>
+        <td style="font-family:monospace;font-size:12px">${r.ref}</td>
+        <td class="wrap" style="font-size:13px">${r.concepto}</td>
+        <td><span class="status-badge status-${r.estatus}">${r.estatus}</span></td>
+        <td>
+          ${r.fileUrl ? `<a href="${r.fileUrl}" target="_blank" class="action-btn">📎 Abrir</a>` : ''}
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function updateStats() {
+    const total    = allRows.length;
+    const pending  = allRows.filter(r => r.estatus === 'Pendiente').length;
+    const approved = allRows.filter(r => r.estatus === 'Aprobado').length;
+    const rejected = allRows.filter(r => r.estatus === 'Rechazado').length;
+    const monto    = allRows.filter(r => r.estatus === 'Aprobado')
+                            .reduce((s, r) => s + Number(r.monto || 0), 0);
+    document.getElementById('statTotal').textContent     = total;
+    document.getElementById('statPendiente').textContent = pending;
+    document.getElementById('statAprobado').textContent  = approved;
+    document.getElementById('statRechazado').textContent = rejected;
+    document.getElementById('statMonto').textContent     = '$' + monto.toLocaleString('es-MX');
+  }
+</script>
+</body>
+</html>
