@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Revisor de Pagos — Depi del Caribe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:#020c18; --surface:#071222; --border:#0f2236;
+      --accent:#10b981; --accent2:#34d399;
+      --text:#e2e8f0; --muted:#64748b;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    body{background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--text);min-height:100vh;}
+
+    /* ── LOGIN ── */
+    #loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+      background-image:radial-gradient(ellipse 80% 50% at 50% 0%,rgba(16,185,129,0.07) 0%,transparent 70%);}
+    .login-card{background:var(--surface);border:1px solid var(--border);border-radius:24px;
+      padding:48px 40px;max-width:400px;width:100%;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,0.6);}
+    .login-icon{font-size:42px;margin-bottom:20px;}
+    .login-title{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:700;color:#f8fafc;margin-bottom:8px;}
+    .login-sub{color:var(--muted);font-size:14px;margin-bottom:32px;}
+    .login-input{width:100%;background:#040e1e;border:1px solid var(--border);color:var(--text);
+      border-radius:12px;padding:14px 16px;font-family:'DM Sans',sans-serif;font-size:15px;
+      outline:none;transition:border-color 0.2s,box-shadow 0.2s;margin-bottom:16px;
+      -webkit-appearance:none;text-align:center;letter-spacing:0.1em;}
+    .login-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(16,185,129,0.1);}
+    .login-btn{width:100%;padding:14px;background:var(--accent);color:#020c18;font-weight:700;
+      font-size:15px;font-family:'DM Sans',sans-serif;border:none;border-radius:12px;cursor:pointer;transition:all 0.2s;}
+    .login-btn:hover{background:var(--accent2);transform:translateY(-1px);}
+    .login-error{color:#f87171;font-size:13px;margin-top:12px;display:none;}
+
+    /* ── TOPBAR ── */
+    #reviewPanel{display:none;}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);
+      padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+    .topbar-left{display:flex;align-items:center;gap:12px;}
+    .topbar-logo{display:flex;align-items:center;gap:10px;}
+    .topbar-logo img{height:32px;width:auto;}
+    .topbar-logo span{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700;color:#f8fafc;}
+    .topbar-logo span b{color:var(--accent);}
+    .topbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+
+    /* filtros */
+    .filter-select{background:#040e1e;border:1px solid var(--border);color:var(--text);
+      border-radius:9px;padding:8px 12px;font-family:'DM Sans',sans-serif;font-size:13px;
+      outline:none;-webkit-appearance:none;cursor:pointer;}
+    .reload-btn{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);
+      color:var(--accent);border-radius:9px;padding:8px 14px;cursor:pointer;
+      font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;transition:all 0.2s;}
+    .reload-btn:hover{background:rgba(16,185,129,0.2);}
+    .logout-btn{background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--muted);
+      padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-family:'DM Sans',sans-serif;transition:all 0.2s;}
+    .logout-btn:hover{background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:#f87171;}
+
+    /* ── LOADING / EMPTY ── */
+    .center-screen{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--muted);}
+    .spinner{width:36px;height:36px;border:2px solid var(--border);border-top-color:var(--accent);
+      border-radius:50%;animation:spin 0.8s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* ── REVIEW LAYOUT ── */
+    .review-wrap{display:grid;grid-template-columns:1fr 1fr;gap:0;height:calc(100vh - 57px);}
+    @media(max-width:768px){.review-wrap{grid-template-columns:1fr;height:auto;}}
+
+    /* LEFT PANEL */
+    .left-panel{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+    .left-header{padding:20px 24px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+    .record-counter{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:0.06em;
+      text-transform:uppercase;margin-bottom:8px;}
+    .record-name{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;color:#f8fafc;line-height:1.2;}
+    .left-body{flex:1;overflow-y:auto;padding:20px 24px;}
+
+    /* data rows */
+    .data-section{margin-bottom:24px;}
+    .data-section-title{font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;
+      color:var(--accent);margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+    .data-row{display:flex;justify-content:space-between;align-items:flex-start;
+      padding:10px 0;border-bottom:1px solid rgba(15,34,54,0.8);gap:16px;}
+    .data-row:last-child{border-bottom:none;}
+    .data-label{font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;
+      color:var(--muted);flex-shrink:0;padding-top:1px;}
+    .data-value{font-size:14px;color:#e2e8f0;text-align:right;word-break:break-word;}
+    .data-value.money{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:var(--accent);}
+    .data-value.obs{text-align:left;font-size:13px;color:#94a3b8;font-style:italic;}
+
+    /* status badge */
+    .status-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;
+      border-radius:100px;font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;}
+    .status-Pendiente{background:#fef9c3;color:#854d0e;}
+    .status-Aprobado {background:#dcfce7;color:#166534;}
+    .status-Rechazado{background:#fee2e2;color:#991b1b;}
+
+    /* action buttons */
+    .left-footer{padding:16px 24px;border-top:1px solid var(--border);flex-shrink:0;}
+    .action-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+    .btn-approve{padding:13px;background:#10b981;color:#020c18;font-weight:700;font-size:15px;
+      font-family:'DM Sans',sans-serif;border:none;border-radius:12px;cursor:pointer;transition:all 0.2s;}
+    .btn-approve:hover:not(:disabled){background:#34d399;transform:translateY(-1px);box-shadow:0 6px 20px rgba(16,185,129,0.3);}
+    .btn-reject{padding:13px;background:rgba(239,68,68,0.1);color:#f87171;font-weight:700;font-size:15px;
+      font-family:'DM Sans',sans-serif;border:1px solid rgba(239,68,68,0.3);border-radius:12px;cursor:pointer;transition:all 0.2s;}
+    .btn-reject:hover:not(:disabled){background:rgba(239,68,68,0.2);transform:translateY(-1px);}
+    .btn-approve:disabled,.btn-reject:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+
+    .nav-row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;}
+    .btn-nav{padding:10px 16px;background:#040e1e;border:1px solid var(--border);color:var(--muted);
+      border-radius:10px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;
+      font-weight:600;transition:all 0.2s;display:flex;align-items:center;gap:6px;}
+    .btn-nav:hover:not(:disabled){border-color:var(--accent);color:var(--accent);}
+    .btn-nav:disabled{opacity:0.3;cursor:not-allowed;}
+    .nav-counter{text-align:center;font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap;}
+
+    /* toast */
+    .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);
+      background:#0f2236;border:1px solid var(--border);border-radius:12px;padding:12px 24px;
+      font-size:14px;font-weight:600;color:var(--text);transition:transform 0.3s ease;z-index:999;
+      box-shadow:0 8px 32px rgba(0,0,0,0.5);white-space:nowrap;}
+    .toast.show{transform:translateX(-50%) translateY(0);}
+    .toast.green{border-color:rgba(16,185,129,0.4);color:#34d399;}
+    .toast.red{border-color:rgba(239,68,68,0.4);color:#f87171;}
+
+    /* RIGHT PANEL */
+    .right-panel{background:#040e1e;display:flex;flex-direction:column;overflow:hidden;}
+    .right-header{padding:16px 20px;border-bottom:1px solid var(--border);flex-shrink:0;
+      display:flex;align-items:center;justify-content:space-between;}
+    .right-label{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);}
+    .open-full-btn{background:none;border:1px solid var(--border);color:var(--muted);
+      border-radius:8px;padding:5px 12px;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;
+      transition:all 0.2s;text-decoration:none;display:inline-flex;align-items:center;gap:4px;}
+    .open-full-btn:hover{border-color:var(--accent);color:var(--accent);}
+    .right-body{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:16px;}
+    .right-body img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;
+      box-shadow:0 8px 32px rgba(0,0,0,0.6);cursor:zoom-in;}
+    .pdf-placeholder{text-align:center;color:var(--muted);}
+    .pdf-placeholder .pdf-icon{font-size:64px;margin-bottom:16px;}
+    .pdf-placeholder p{margin-bottom:20px;font-size:15px;}
+    .pdf-link{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;
+      background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);
+      color:var(--accent);border-radius:12px;text-decoration:none;font-weight:600;
+      font-size:14px;transition:all 0.2s;}
+    .pdf-link:hover{background:rgba(16,185,129,0.2);}
+    .no-file-placeholder{text-align:center;color:var(--muted);}
+    .no-file-placeholder .icon{font-size:56px;margin-bottom:12px;}
+
+    /* lightbox */
+    .lightbox{position:fixed;inset:0;background:rgba(0,0,0,0.93);display:none;
+      align-items:center;justify-content:center;z-index:9999;padding:24px;cursor:zoom-out;}
+    .lightbox.open{display:flex;}
+    .lightbox img{max-width:92vw;max-height:90vh;border-radius:10px;object-fit:contain;
+      box-shadow:0 20px 60px rgba(0,0,0,0.8);}
+    .lightbox-close{position:fixed;top:18px;right:22px;background:rgba(255,255,255,0.1);
+      border:none;color:#fff;font-size:20px;cursor:pointer;border-radius:8px;padding:6px 12px;}
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-icon">🔍</div>
+    <div class="login-title">Revisor de <span style="color:var(--accent)">Pagos</span></div>
+    <p class="login-sub">Acceso exclusivo para supervisores</p>
+    <input type="password" id="passwordInput" class="login-input" placeholder="••••••••"
+      onkeydown="if(event.key==='Enter') checkPassword()"/>
+    <button class="login-btn" onclick="checkPassword()">Entrar →</button>
+    <div class="login-error" id="loginError">⚠️ Contraseña incorrecta</div>
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close">✕</button>
+  <img id="lightboxImg" src="" alt="Comprobante ampliado"/>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- REVIEW PANEL -->
+<div id="reviewPanel">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">
+        <img src="Logo_Depi_del_Caribe.png" alt="Depi del Caribe"/>
+        <span>Revisor de <b>Pagos</b></span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <select class="filter-select" id="filterStatus" onchange="applyFilter()">
+        <option value="Pendiente">Solo Pendientes</option>
+        <option value="">Todos los registros</option>
+        <option value="Aprobado">Solo Aprobados</option>
+        <option value="Rechazado">Solo Rechazados</option>
+      </select>
+      <button class="reload-btn" onclick="loadData()">↻ Recargar</button>
+      <button class="logout-btn" onclick="logout()">Salir</button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="center-screen" id="loadingState">
+    <div class="spinner"></div>
+    <div>Cargando registros...</div>
+  </div>
+
+  <!-- Empty -->
+  <div class="center-screen" id="emptyState" style="display:none;">
+    <div style="font-size:52px">📭</div>
+    <div style="font-size:18px;font-weight:600;color:#94a3b8">Sin registros</div>
+    <div style="font-size:14px">No hay pagos con el filtro seleccionado</div>
+  </div>
+
+  <!-- Review layout -->
+  <div class="review-wrap" id="reviewWrap" style="display:none;">
+
+    <!-- LEFT -->
+    <div class="left-panel">
+      <div class="left-header">
+        <div class="record-counter" id="recordCounter">Registro 1 de 1</div>
+        <div class="record-name" id="recordName">—</div>
+      </div>
+      <div class="left-body" id="leftBody"></div>
+      <div class="left-footer">
+        <div class="action-row">
+          <button class="btn-approve" id="btnApprove" onclick="updateStatus('Aprobado')">✅ Aprobar</button>
+          <button class="btn-reject"  id="btnReject"  onclick="updateStatus('Rechazado')">❌ Rechazar</button>
+        </div>
+        <div class="nav-row">
+          <button class="btn-nav" id="btnPrev" onclick="navigate(-1)">← Anterior</button>
+          <span class="nav-counter" id="navCounter">—</span>
+          <button class="btn-nav" id="btnNext" onclick="navigate(1)">Siguiente →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right-panel">
+      <div class="right-header">
+        <span class="right-label">📎 Comprobante adjunto</span>
+        <a id="openFullBtn" href="#" target="_blank" class="open-full-btn">⤢ Abrir original</a>
+      </div>
+      <div class="right-body" id="rightBody"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ⚠️ CONFIGURA ESTOS 2 VALORES:
+  const SUPERVISOR_PASSWORD = "supervisor123"; // Cambia por tu contraseña
+  const SCRIPT_URL          = "https://script.google.com/macros/s/AKfycbwnVM3h0h6hGpLqGiHSX1aTAC65-dgChPvN-kxpC5_38j2cWr9vNVpM67sdlXTc5MJm/exec"; // La misma URL de siempre
+
+  const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+
+  function formatFecha(raw) {
+    if (!raw) return "—";
+    const d = new Date(raw);
+    if (isNaN(d.getTime())) return raw;
+    return `${String(d.getDate()).padStart(2,"0")}-${MESES[d.getMonth()]}-${d.getFullYear()}`;
+  }
+  function formatFechaPago(raw) {
+    if (!raw) return "—";
+    const p = raw.split("-");
+    if (p.length === 3) return `${p[2]}-${MESES[parseInt(p[1],10)-1]}-${p[0]}`;
+    return formatFecha(raw);
+  }
+
+  // ── AUTH ──
+  function checkPassword() {
+    if (document.getElementById('passwordInput').value === SUPERVISOR_PASSWORD) {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('reviewPanel').style.display = 'block';
+      loadData();
+    } else {
+      document.getElementById('loginError').style.display = 'block';
+      document.getElementById('passwordInput').value = '';
+    }
+  }
+  function logout() {
+    document.getElementById('reviewPanel').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('passwordInput').value = '';
+  }
+
+  // ── DATA ──
+  let allRows      = [];
+  let filteredRows = [];
+  let currentIndex = 0;
+
+  function loadData() {
+    document.getElementById('loadingState').style.display  = 'flex';
+    document.getElementById('emptyState').style.display    = 'none';
+    document.getElementById('reviewWrap').style.display    = 'none';
+
+    const callbackName = 'gsCallback_' + Date.now();
+    const script = document.createElement('script');
+    const timeout = setTimeout(() => {
+      cleanup();
+      showToast('⚠️ Tiempo de espera agotado', 'red');
+      document.getElementById('loadingState').style.display = 'none';
+    }, 15000);
+
+    window[callbackName] = function(json) {
+      cleanup();
+      document.getElementById('loadingState').style.display = 'none';
+      if (json.status !== 'success') { showToast('⚠️ Error al cargar datos', 'red'); return; }
+      allRows = json.data;
+      applyFilter();
+    };
+
+    function cleanup() {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+
+    script.onerror = function() {
+      cleanup();
+      document.getElementById('loadingState').style.display = 'none';
+      showToast('⚠️ Error de conexión', 'red');
+    };
+
+    script.src = SCRIPT_URL + '?callback=' + callbackName;
+    document.head.appendChild(script);
+  }
+
+  function applyFilter() {
+    const f = document.getElementById('filterStatus').value;
+    filteredRows = f ? allRows.filter(r => r.estatus === f) : allRows;
+    currentIndex = 0;
+    if (!filteredRows.length) {
+      document.getElementById('emptyState').style.display  = 'flex';
+      document.getElementById('reviewWrap').style.display  = 'none';
+    } else {
+      document.getElementById('emptyState').style.display  = 'none';
+      document.getElementById('reviewWrap').style.display  = 'grid';
+      renderRecord();
+    }
+  }
+
+  // ── RENDER ──
+  function renderRecord() {
+    const r   = filteredRows[currentIndex];
+    const tot = filteredRows.length;
+
+    document.getElementById('recordCounter').textContent = `Registro ${currentIndex + 1} de ${tot}`;
+    document.getElementById('recordName').textContent    = r.nombre || '—';
+    document.getElementById('navCounter').textContent    = `${currentIndex + 1} / ${tot}`;
+    document.getElementById('btnPrev').disabled          = currentIndex === 0;
+    document.getElementById('btnNext').disabled          = currentIndex === tot - 1;
+
+    // Deshabilitar botones si ya tiene estatus
+    const isPending = r.estatus === 'Pendiente';
+    document.getElementById('btnApprove').disabled = !isPending;
+    document.getElementById('btnReject').disabled  = !isPending;
+
+    // LEFT BODY
+    document.getElementById('leftBody').innerHTML = `
+      <div class="data-section">
+        <div class="data-section-title">💳 Pago</div>
+        <div class="data-row">
+          <span class="data-label">Monto</span>
+          <span class="data-value money">$${Number(r.monto||0).toLocaleString('es-MX')}</span>
+        </div>
+        <div class="data-row">
+          <span class="data-label">Fecha pago</span>
+          <span class="data-value">${formatFechaPago(r.fechaPago)}</span>
+        </div>
+        <div class="data-row">
+          <span class="data-label">Banco</span>
+          <span class="data-value">${r.banco || '—'}</span>
+        </div>
+        <div class="data-row">
+          <span class="data-label">Método</span>
+          <span class="data-value">${r.metodo || '—'}</span>
+        </div>
+        <div class="data-row">
+          <span class="data-label">Referencia</span>
+          <span class="data-value" style="font-family:monospace;font-size:13px">${r.ref || '—'}</span>
+        </div>
+        <div class="data-row">
+          <span class="data-label">Concepto</span>
+          <span class="data-value">${r.concepto || '—'}</span>
+        </div>
+      </div>
+      <div class="data-section">
+        <div class="data-section-title">👤 Cliente</div>
+        <div class="data-row">
+          <span class="data-label">Nombre</span>
+          <span class="data-value">${r.nombre || '—'}</span>
+        </div>
+        <div class="data-row">
+          <span class="data-label">Teléfono</span>
+          <span class="data-value">${r.telefono || '—'}</span>
+        </div>
+        <div class="data-row">
+          <span class="data-label">Correo</span>
+          <span class="data-value" style="font-size:13px">${r.correo || '—'}</span>
+        </div>
+      </div>
+      <div class="data-section">
+        <div class="data-section-title">📋 Registro</div>
+        <div class="data-row">
+          <span class="data-label">Fecha registro</span>
+          <span class="data-value">${formatFecha(r.fecha)}</span>
+        </div>
+        <div class="data-row">
+          <span class="data-label">Estatus</span>
+          <span class="data-value"><span class="status-badge status-${r.estatus}">${r.estatus}</span></span>
+        </div>
+        ${r.obs ? `
+        <div class="data-row" style="flex-direction:column;gap:6px;">
+          <span class="data-label">Observaciones</span>
+          <span class="data-value obs">"${r.obs}"</span>
+        </div>` : ''}
+      </div>
+    `;
+
+    // RIGHT BODY — comprobante
+    const fileUrl = r.fileUrl || '';
+    const openBtn = document.getElementById('openFullBtn');
+    if (fileUrl) {
+      openBtn.href = fileUrl;
+      openBtn.style.display = 'inline-flex';
+    } else {
+      openBtn.style.display = 'none';
+    }
+
+    const rb = document.getElementById('rightBody');
+    if (!fileUrl) {
+      rb.innerHTML = `<div class="no-file-placeholder"><div class="icon">🧾</div><div>Sin comprobante adjunto</div></div>`;
+    } else {
+      const driveMatch = fileUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (driveMatch) {
+        const fileId  = driveMatch[1];
+        const imgUrl  = `https://drive.google.com/thumbnail?id=${fileId}&sz=w1200`;
+        const fullUrl = `https://drive.google.com/thumbnail?id=${fileId}&sz=w2000`;
+        rb.innerHTML  = `<img src="${imgUrl}" alt="Comprobante"
+          onclick="openLightbox('${fullUrl}')"
+          onerror="this.outerHTML=pdfFallback('${fileUrl}')"
+          title="Clic para ampliar"/>`;
+      } else {
+        rb.innerHTML = pdfFallback(fileUrl);
+      }
+    }
+  }
+
+  function pdfFallback(url) {
+    return `<div class="pdf-placeholder">
+      <div class="pdf-icon">📄</div>
+      <p>Este comprobante es un PDF</p>
+      <a href="${url}" target="_blank" class="pdf-link">📂 Abrir PDF</a>
+    </div>`;
+  }
+
+  // ── NAVIGATE ──
+  function navigate(dir) {
+    const next = currentIndex + dir;
+    if (next < 0 || next >= filteredRows.length) return;
+    currentIndex = next;
+    renderRecord();
+    document.querySelector('.left-body').scrollTop = 0;
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft')  navigate(-1);
+    if (e.key === 'ArrowRight') navigate(1);
+    if (e.key === 'Escape')     closeLightbox();
+  });
+
+  // ── UPDATE STATUS ──
+  function updateStatus(newStatus) {
+    const r = filteredRows[currentIndex];
+    const realIndex = allRows.indexOf(r);
+    if (realIndex === -1) return;
+
+    document.getElementById('btnApprove').disabled = true;
+    document.getElementById('btnReject').disabled  = true;
+
+    const callbackName = 'gsUpdate_' + Date.now();
+    const script = document.createElement('script');
+
+    window[callbackName] = function(json) {
+      if (script.parentNode) script.parentNode.removeChild(script);
+      delete window[callbackName];
+      if (json.status === 'success') {
+        allRows[realIndex].estatus       = newStatus;
+        filteredRows[currentIndex].estatus = newStatus;
+        showToast(newStatus === 'Aprobado' ? '✅ Pago aprobado' : '❌ Pago rechazado',
+                  newStatus === 'Aprobado' ? 'green' : 'red');
+        renderRecord();
+        // Avanzar automáticamente al siguiente pendiente
+        setTimeout(() => {
+          const nextPending = filteredRows.findIndex((r, i) => i > currentIndex && r.estatus === 'Pendiente');
+          if (nextPending !== -1) { currentIndex = nextPending; renderRecord(); }
+        }, 800);
+      } else {
+        showToast('⚠️ Error al actualizar', 'red');
+        document.getElementById('btnApprove').disabled = false;
+        document.getElementById('btnReject').disabled  = false;
+      }
+    };
+
+    script.src = `${SCRIPT_URL}?callback=${callbackName}&action=updateStatus&row=${realIndex + 2}&status=${newStatus}`;
+    document.head.appendChild(script);
+  }
+
+  // ── LIGHTBOX ──
+  function openLightbox(url) {
+    document.getElementById('lightboxImg').src = url;
+    document.getElementById('lightbox').classList.add('open');
+  }
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+  }
+
+  // ── TOAST ──
+  function showToast(msg, type='') {
+    const t = document.getElementById('toast');
+    t.textContent  = msg;
+    t.className    = 'toast ' + type;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>
